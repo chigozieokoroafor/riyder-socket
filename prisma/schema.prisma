@@ -1,0 +1,239 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model DriverCodes {
+  id          Int         @id @default(autoincrement())
+  uid         String      @unique
+  code        String      @unique
+  driverId    String      @unique
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime
+  UserProfile UserProfile @relation(fields: [driverId], references: [uid])
+}
+
+model DriverLinkedSession {
+  id                  Int                   @id @default(autoincrement())
+  uid                 String                @unique @default(dbgenerated("uuid_generate_v4()"))
+  driverUid           String
+  createdAt           DateTime              @default(now())
+  endedAt             DateTime?
+  UserProfile         UserProfile           @relation(fields: [driverUid], references: [uid], onDelete: Cascade)
+  DriverStopLocations DriverStopLocations[]
+  Trip                Trip[]
+}
+
+model DriverStopLocations {
+  id                  Int                 @id @default(autoincrement())
+  uid                 String              @unique @default(dbgenerated("uuid_generate_v4()"))
+  sessionUid          String
+  status              Int                 @default(0)
+  passengerCount      Int                 @default(0)
+  stopLocationUid     String
+  createdAt           DateTime            @default(now())
+  endedAt             DateTime?
+  updatedAt           DateTime
+  DriverLinkedSession DriverLinkedSession @relation(fields: [sessionUid], references: [uid])
+  StopLocations       StopLocations       @relation(fields: [stopLocationUid], references: [uid])
+}
+
+model LocationPricing {
+  id                                                            Int           @id @default(autoincrement())
+  uid                                                           String        @unique @default(dbgenerated("uuid_generate_v4()"))
+  organizationUid                                               String
+  price                                                         Float
+  startLocationUid                                              String
+  stopLocationUid                                               String
+  createdAt                                                     DateTime      @default(now())
+  updatedAt                                                     DateTime
+  deletedAt                                                     DateTime?
+  isDeleted                                                     Boolean       @default(false)
+  Organization                                                  Organization  @relation(fields: [organizationUid], references: [uid])
+  StopLocations_LocationPricing_startLocationUidToStopLocations StopLocations @relation("LocationPricing_startLocationUidToStopLocations", fields: [startLocationUid], references: [uid])
+  StopLocations_LocationPricing_stopLocationUidToStopLocations  StopLocations @relation("LocationPricing_stopLocationUidToStopLocations", fields: [stopLocationUid], references: [uid])
+  Trip                                                          Trip[]
+
+  @@index([organizationUid])
+  @@index([startLocationUid, stopLocationUid])
+}
+
+model Map {
+  id          Int                      @id @default(autoincrement())
+  longitude   Float
+  latitude    Float
+  location    Unsupported("geography")
+  name        String?
+  sourceUid   String?
+  createdAt   DateTime                 @default(now())
+  updatedAt   DateTime
+  UserProfile UserProfile?             @relation(fields: [sourceUid], references: [uid])
+}
+
+model Organization {
+  id                                                    Int                      @id @default(autoincrement())
+  uid                                                   String                   @unique
+  name                                                  String                   @unique
+  riyderSplitPercentage                                 Float                    @default(5.0)
+  organizationSplitPercentage                           Float                    @default(10.0)
+  createdAt                                             DateTime                 @default(now())
+  updatedAt                                             DateTime
+  address                                               String?
+  handlerUid                                            String?                  @unique
+  organizationType                                      String?
+  siteUrl                                               String?
+  LocationPricing                                       LocationPricing[]
+  UserProfile_Organization_handlerUidToUserProfile      UserProfile?             @relation("Organization_handlerUidToUserProfile", fields: [handlerUid], references: [uid])
+  SettlementConfiguration                               SettlementConfiguration?
+  UserProfile_UserProfile_organizationUidToOrganization UserProfile[]            @relation("UserProfile_organizationUidToOrganization")
+  Wallet                                                Wallet?
+}
+
+model SettlementConfiguration {
+  id                          Int          @id @default(autoincrement())
+  uid                         String       @unique @default(dbgenerated("uuid_generate_v4()"))
+  organizationUid             String       @unique
+  settlementFrequency         String
+  payoutDay                   String?
+  driverSplitPercentage       Float
+  organizationSplitPercentage Float
+  createdAt                   DateTime     @default(now())
+  updatedAt                   DateTime
+  Organization                Organization @relation(fields: [organizationUid], references: [uid])
+
+  @@index([organizationUid])
+}
+
+model StopLocations {
+  id                                                              Int                      @id @default(autoincrement())
+  uid                                                             String                   @unique @default(dbgenerated("uuid_generate_v4()"))
+  name                                                            String
+  longitude                                                       Float
+  latitude                                                        Float
+  location                                                        Unsupported("geography")
+  organizationUid                                                 String
+  createdAt                                                       DateTime                 @default(now())
+  updatedAt                                                       DateTime
+  DriverStopLocations                                             DriverStopLocations[]
+  LocationPricing_LocationPricing_startLocationUidToStopLocations LocationPricing[]        @relation("LocationPricing_startLocationUidToStopLocations")
+  LocationPricing_LocationPricing_stopLocationUidToStopLocations  LocationPricing[]        @relation("LocationPricing_stopLocationUidToStopLocations")
+
+  @@index([organizationUid])
+  @@index([location], map: "stoplocations_location_idx", type: Gist)
+}
+
+model Transaction {
+  id                                            Int      @id @default(autoincrement())
+  uid                                           String   @unique
+  paymentRef                                    String   @unique
+  amount                                        Float    @default(0)
+  currency                                      String   @default("NGN")
+  sourceWalletUid                               String?
+  recipientWalletUid                            String?
+  provider                                      String   @default("paystack")
+  isPlatformRecepient                           Boolean  @default(true)
+  isPlatformSender                              Boolean  @default(false)
+  status                                        String   @default("Pending")
+  type                                          Int
+  createdAt                                     DateTime @default(now())
+  updatedAt                                     DateTime
+  Wallet_Transaction_recipientWalletUidToWallet Wallet?  @relation("Transaction_recipientWalletUidToWallet", fields: [recipientWalletUid], references: [uid])
+  Wallet_Transaction_sourceWalletUidToWallet    Wallet?  @relation("Transaction_sourceWalletUidToWallet", fields: [sourceWalletUid], references: [uid])
+  Trip                                          Trip?
+}
+
+model Trip {
+  id                                         Int                  @id @default(autoincrement())
+  uid                                        String               @unique
+  description                                String
+  trxUid                                     String               @unique
+  passengerUid                               String
+  driverUid                                  String
+  createdAt                                  DateTime             @default(now())
+  updatedAt                                  DateTime
+  driverSessionUid                           String?
+  routeUid                                   String?
+  routeCost                                  Float?
+  passengerCount                             Int                  @default(1)
+  status                                     Int                  @default(0)
+  DriverLinkedSession                        DriverLinkedSession? @relation(fields: [driverSessionUid], references: [uid])
+  UserProfile_Trip_driverUidToUserProfile    UserProfile          @relation("Trip_driverUidToUserProfile", fields: [driverUid], references: [uid])
+  UserProfile_Trip_passengerUidToUserProfile UserProfile          @relation("Trip_passengerUidToUserProfile", fields: [passengerUid], references: [uid])
+  LocationPricing                            LocationPricing?     @relation(fields: [routeUid], references: [uid])
+  Transaction                                Transaction          @relation(fields: [trxUid], references: [uid])
+
+  @@index([uid])
+}
+
+model User {
+  id          Int           @id @default(autoincrement())
+  uid         String        @unique
+  email       String        @unique
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime
+  UserProfile UserProfile[]
+
+  @@index([email])
+}
+
+model UserProfile {
+  id                                                     Int                   @id @default(autoincrement())
+  uid                                                    String                @unique
+  userUid                                                String?
+  name                                                   String?
+  password                                               String
+  isVerified                                             Boolean               @default(false)
+  userType                                               String
+  organizationUid                                        String?
+  organizationVerificationStatus                         String?               @default("Pending verification")
+  organizationToVerify                                   Boolean               @default(false)
+  organizationVerified                                   Boolean               @default(false)
+  createdAt                                              DateTime              @default(now())
+  updatedAt                                              DateTime
+  fcm                                                    String?
+  deletedAt                                              DateTime?
+  isDeleted                                              Boolean               @default(false)
+  DriverCodes                                            DriverCodes?
+  DriverLinkedSession                                    DriverLinkedSession[]
+  Map                                                    Map[]
+  Organization_Organization_handlerUidToUserProfile      Organization?         @relation("Organization_handlerUidToUserProfile")
+  Trip_Trip_driverUidToUserProfile                       Trip[]                @relation("Trip_driverUidToUserProfile")
+  Trip_Trip_passengerUidToUserProfile                    Trip[]                @relation("Trip_passengerUidToUserProfile")
+  Organization_UserProfile_organizationUidToOrganization Organization?         @relation("UserProfile_organizationUidToOrganization", fields: [organizationUid], references: [uid])
+  User                                                   User?                 @relation(fields: [userUid], references: [uid])
+  Wallet                                                 Wallet?
+
+  @@index([organizationUid])
+  @@index([uid])
+  @@index([uid, userUid])
+  @@index([userUid])
+  @@index([userUid, userType])
+}
+
+model Wallet {
+  id                                                 Int           @id @default(autoincrement())
+  uid                                                String        @unique
+  profileUid                                         String?       @unique
+  amount                                             Float         @default(0)
+  currency                                           String        @default("NGN")
+  organizationUid                                    String?       @unique
+  createdAt                                          DateTime      @default(now())
+  updatedAt                                          DateTime
+  Transaction_Transaction_recipientWalletUidToWallet Transaction[] @relation("Transaction_recipientWalletUidToWallet")
+  Transaction_Transaction_sourceWalletUidToWallet    Transaction[] @relation("Transaction_sourceWalletUidToWallet")
+  Organization                                       Organization? @relation(fields: [organizationUid], references: [uid])
+  UserProfile                                        UserProfile?  @relation(fields: [profileUid], references: [uid])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model spatial_ref_sys {
+  srid      Int     @id
+  auth_name String? @db.VarChar(256)
+  auth_srid Int?
+  srtext    String? @db.VarChar(2048)
+  proj4text String? @db.VarChar(2048)
+}
