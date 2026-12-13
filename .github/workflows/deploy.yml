@@ -1,0 +1,71 @@
+name : riyder-socket production deployment 
+
+on: 
+    push: 
+        branches: [main]
+    workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+    
+    - name: Deploy to VPS
+      uses: appleboy/ssh-action@v1.0.0
+      with:
+        host: ${{ secrets.VPS_HOST }}
+        username: ${{ secrets.VPS_USER }}
+        key: ${{ secrets.SSH_PRIVATE_KEY }}
+        script: |
+          bash -eo pipefail << 'EOF'
+          APP_DIR=" riyder-socket"
+          APP_NAME=" riyder-socket"
+          IMAGE_NAME=" riyder-socket"
+          PORT="3007"
+          LOG_FILE="/home/chigozie/ riyder-socket-deploy.log"
+
+          log() {
+              echo "[$(date +'%Y-%m-%d %H:%M:%S')] $1" | tee -a "$LOG_FILE"
+          }
+
+          log "🚀 Starting deployment as user: $(whoami)"
+          cd "$APP_DIR"
+
+          git add . 2>&1 | tee -a "$LOG_FILE"
+          if ! git diff --cached --quiet; then
+              git commit -m "from server" 2>&1 | tee -a "$LOG_FILE"
+          fi
+
+          log "📥 Pulling latest code..."
+          git pull "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" main 2>&1 | tee -a "$LOG_FILE"
+
+          log "🐳 Building Docker image ($IMAGE_NAME)..."
+          docker build -t "$IMAGE_NAME" . 2>&1 | tee -a "$LOG_FILE"
+
+          log "🛑 Stopping and removing existing container ($APP_NAME) if running..."
+          if [ -n "$(docker ps -aq -f name=^/${APP_NAME}$)" ]; then
+              docker stop "$APP_NAME" 2>&1 | tee -a "$LOG_FILE"
+              docker rm "$APP_NAME" 2>&1 | tee -a "$LOG_FILE"
+          fi
+
+          log "▶️ Starting new container ($APP_NAME)..."
+          if [ -f .env ]; then
+              docker run -d \
+                --name "$APP_NAME" \
+                --restart unless-stopped \
+                --env-file .env \
+                -p "${PORT}:${PORT}" \
+                "$IMAGE_NAME" 2>&1 | tee -a "$LOG_FILE"
+          else
+              docker run -d \
+                --name "$APP_NAME" \
+                --restart unless-stopped \
+                -p "${PORT}:${PORT}" \
+                "$IMAGE_NAME" 2>&1 | tee -a "$LOG_FILE"
+          fi
+
+          log "✅ Deployment complete!"
+          EOF
