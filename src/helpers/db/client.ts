@@ -2,6 +2,7 @@ import { pagination } from "prisma-extension-pagination";
 import { PrismaPg } from "@prisma/adapter-pg"
 import { Pool } from "pg";
 import { PrismaClient } from "../../generated/prisma/client";
+// import { PrismaClient } from "../../generated/prisma/client";
 
 
 const pool = new Pool({

@@ -5,7 +5,7 @@
 
 generator client {
   provider        = "prisma-client"
-  output          = "../generated/prisma"
+  output          = "../src/generated/prisma"
   binaryTargets   = ["native", "darwin-arm64", "debian-openssl-3.0.x"]
   previewFeatures = ["postgresqlExtensions"]
 }
