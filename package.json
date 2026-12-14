@@ -4,7 +4,7 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "prestart": "bun run prisma db pull && bun run prisma generate",
+    "prestart": "bun run prisma generate",
     "start": "bun --watch index.ts",
     "dev": "bun --watch index.ts"
   },

@@ -1,5 +1,5 @@
 import { Namespace, Socket } from "socket.io"
-import { createMapLocationRecord, MapDTO, SOCKET_EVENTS, TMapDTO } from "./util"
+import { createMapLocationRecord, getRiderActiveTrip, getRiderActiveTripDetailDAO, GetRiderActiveTripDTO, MapDTO, SOCKET_EVENTS, TGetRiderActiveTripDTO, TMapDTO } from "./util"
 import { socketAuthMiddleware, validateDTO } from "../../helpers/util"
 import { HttpStatusCode } from "axios"
 import { deleteKey, SCOPE_KEY, setKey } from "../../helpers/db/redis"
@@ -46,10 +46,17 @@ export function TripNamespace(namespace: Namespace) {
             } catch (error: any) {
                 socket.emit(SOCKET_EVENTS.error, { message: error.message, statusCode: HttpStatusCode.InternalServerError })
             }
+        })
 
+        socket.on(SOCKET_EVENTS.sessionStart, async () => {
+            const dto = await validateDTO<TGetRiderActiveTripDTO>(GetRiderActiveTripDTO, { driverUid: socket.user?.userProfileUid })
 
+            const data = await getRiderActiveTrip(dto)
 
+            const dao = getRiderActiveTripDetailDAO(data)
 
+            socket.emit(SOCKET_EVENTS.sessionStartResp, dao)
+            
         })
 
         socket.on(SOCKET_EVENTS.disconnect, async () => {
