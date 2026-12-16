@@ -31,7 +31,9 @@ export const SOCKET_EVENTS = {
   disconnect: "disconnect",
   newJoin: "NEW_JOIN",
   sessionStart: "SESSION_START",
-  sessionStartResp: "SESSION_START_RESP"
+  sessionStartResp: "SESSION_START_RESP",
+  sessionEnd: "SESSION_END",
+  sessionEndResp: "SESSION_END_RESP"
 }
 
 export async function createMapLocationRecord(dto: TMapDTO) {
