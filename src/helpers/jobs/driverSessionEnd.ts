@@ -12,6 +12,8 @@ export const DriverSessionToEndWorker = new Worker(
 
         const mappedSocket = socketMap.get(driverUid)
 
+        console.log("socker map ===> ", mappedSocket )
+
         mappedSocket?.emit(SOCKET_EVENTS.sessionEnd, {
             driverUid, 
             sessionId
