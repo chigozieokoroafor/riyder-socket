@@ -6,9 +6,9 @@ import cors from "cors"
 import { setupSocketServer } from "./src/namespace";
 import { SECRETS } from "./src/helpers/util/secrets";
 import { NewTripSocketNotificationWorker } from "./src/helpers/jobs/workers";
-import { DriverSessionEndWorker } from "./src/helpers/jobs/driverSessionEnd";
+import { DriverSessionToEndWorker } from "./src/helpers/jobs/driverSessionEnd";
 
-DriverSessionEndWorker
+DriverSessionToEndWorker
 NewTripSocketNotificationWorker
 
 const app = express()

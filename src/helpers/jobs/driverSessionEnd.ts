@@ -3,8 +3,8 @@ import { socketMap } from "./workers";
 import { SOCKET_EVENTS } from "../../namespace/tripJoin/util";
 import { redisConnection } from "../db/redis";
 
-export const DriverSessionEndWorker = new Worker(
-    "DriverSessionEnd",
+export const DriverSessionToEndWorker = new Worker(
+    "DriverSessionToEnd",
     async (job: Job) => {
         console.log(`Processing job ${job.id} for driver session end...`);
 
@@ -24,6 +24,6 @@ export const DriverSessionEndWorker = new Worker(
     }
 );
 
-DriverSessionEndWorker.on("failed", (job, err) => {
+DriverSessionToEndWorker.on("failed", (job, err) => {
     console.error(`Job ${job?.id} failed for DRIVER SESSION END WORKER with error:`, err);
 });
